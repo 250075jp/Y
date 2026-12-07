@@ -4,9 +4,25 @@ import { createClient } from '@libsql/client'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from './schema'
 
-let dbInstance: LibSQLDatabase<typeof schema> | null = null
+export type AppDatabase = LibSQLDatabase<typeof schema>
 
-export function useDb() {
+let dbInstance: AppDatabase | null = null
+
+export function createDb(dbUrl: string): AppDatabase {
+  if (
+    dbUrl.startsWith('file:')
+    && dbUrl !== 'file::memory:'
+    && !dbUrl.startsWith('file::memory:?')
+  ) {
+    const filePath = dbUrl.slice('file:'.length)
+    mkdirSync(dirname(filePath), { recursive: true })
+  }
+
+  const client = createClient({ url: dbUrl })
+  return drizzle(client, { schema })
+}
+
+export function useDb(): AppDatabase {
   if (dbInstance) {
     return dbInstance
   }
@@ -14,12 +30,6 @@ export function useDb() {
   const config = useRuntimeConfig()
   const dbUrl = config.databaseUrl || 'file:./data/app.db'
 
-  if (dbUrl.startsWith('file:') && dbUrl !== 'file::memory:') {
-    const filePath = dbUrl.slice('file:'.length)
-    mkdirSync(dirname(filePath), { recursive: true })
-  }
-
-  const client = createClient({ url: dbUrl })
-  dbInstance = drizzle(client, { schema })
+  dbInstance = createDb(dbUrl)
   return dbInstance
 }
