@@ -53,10 +53,10 @@ const label = computed(() => {
 
 <style scoped>
 .translate { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.translated { align-self: stretch; background: #E8EEFC; border-radius: 8px; padding: 8px 10px; }
+.translated { align-self: stretch; background: var(--color-translated); border-radius: 8px; padding: 8px 10px; }
 .translated p { margin: 0; white-space: pre-wrap; }
-.translated span { font-size: 11px; color: #44507A; }
-.error { margin: 0; color: #A5271B; }
-button { min-height: 44px; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #1F4FC4; cursor: pointer; }
-button:disabled { color: #55607A; cursor: default; }
+.translated span { font-size: 11px; color: var(--color-translated-note); }
+.error { margin: 0; color: var(--color-alert); }
+button { min-height: 44px; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--color-action); cursor: pointer; }
+button:disabled { color: var(--color-sub); cursor: default; }
 </style>

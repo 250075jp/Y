@@ -17,6 +17,6 @@ const lang = ref<SupportedLang>('en')
 </template>
 
 <style scoped>
-.card { display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border: 1px solid #DDE2EC; border-radius: 12px; padding: 12px 14px; }
-textarea { font: inherit; padding: 12px; border: 1px solid #8A93AA; border-radius: 10px; resize: vertical; }
+.card { display: flex; flex-direction: column; gap: 6px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); padding: 12px 14px; }
+textarea { font: inherit; padding: 12px; border: 1px solid var(--color-input-line); border-radius: var(--radius-input); resize: vertical; }
 </style>

@@ -30,13 +30,13 @@ defineProps<{
 </template>
 
 <style scoped>
-.post { display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border: 1px solid #DDE2EC; border-radius: 12px; padding: 12px 14px; }
-.important { border: 2px solid #A5271B; }
-.notice { align-self: flex-start; font-size: 12px; color: #FFFFFF; background: #A5271B; border-radius: 4px; padding: 0 8px; }
+.post { display: flex; flex-direction: column; gap: 6px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); padding: 12px 14px; }
+.important { border: 2px solid var(--color-alert); }
+.notice { align-self: flex-start; font-size: 12px; color: var(--color-surface); background: var(--color-alert); border-radius: 4px; padding: 0 8px; }
 .meta { display: flex; align-items: center; gap: 8px; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; background: #DDE2EC; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-.avatar.teacher { background: #1A2238; color: #FFFFFF; }
-.badge { font-size: 11px; font-weight: 700; color: #FFFFFF; background: #1A2238; border-radius: 4px; padding: 0 6px; }
-.time { margin-left: auto; font-size: 12px; color: #55607A; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--color-line); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.avatar.teacher { background: var(--color-text); color: var(--color-surface); }
+.badge { font-size: 11px; font-weight: 700; color: var(--color-surface); background: var(--color-text); border-radius: 4px; padding: 0 6px; }
+.time { margin-left: auto; font-size: 12px; color: var(--color-sub); }
 .body { margin: 0; white-space: pre-wrap; }
 </style>
