@@ -1,14 +1,13 @@
 <script setup lang="ts">
-const languages = [
-  { code: 'en', label: 'English' },
-  { code: 'zh', label: '中文（简体）' },
-  { code: 'vi', label: 'Tiếng Việt' },
-  { code: 'ko', label: '한국어' },
-  { code: 'ja', label: '日本語' },
-]
+import {
+  MAX_TRANSLATE_TEXT_LENGTH,
+  SUPPORTED_LANGUAGES,
+  type SupportedLang,
+  type TranslateResponse,
+} from '#shared/schemas/translate'
 
 const text = ref('')
-const lang = ref('en')
+const lang = ref<SupportedLang>('en')
 const result = ref('')
 const cached = ref(false)
 const loading = ref(false)
@@ -19,7 +18,7 @@ async function onTranslate() {
   error.value = ''
   result.value = ''
   try {
-    const res = await $fetch<{ translation: string, cached: boolean }>('/api/translate', {
+    const res = await $fetch<TranslateResponse>('/api/translate', {
       method: 'POST',
       body: { text: text.value, lang: lang.value },
     })
@@ -38,10 +37,10 @@ async function onTranslate() {
 <template>
   <main class="wrap">
     <h1>かんたん翻訳</h1>
-    <textarea v-model="text" rows="6" maxlength="2000" placeholder="翻訳したい文章を入力" />
+    <textarea v-model="text" rows="6" :maxlength="MAX_TRANSLATE_TEXT_LENGTH" placeholder="翻訳したい文章を入力" />
     <div class="row">
       <select v-model="lang">
-        <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
+        <option v-for="l in SUPPORTED_LANGUAGES" :key="l.code" :value="l.code">{{ l.label }}</option>
       </select>
       <button :disabled="loading || !text.trim()" @click="onTranslate">
         {{ loading ? '翻訳中…' : '翻訳する' }}
