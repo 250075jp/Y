@@ -1,10 +1,11 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { createClient } from '@libsql/client'
+import { type Client, createClient } from '@libsql/client'
+import { sql } from 'drizzle-orm'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from './schema'
 
-export type AppDatabase = LibSQLDatabase<typeof schema>
+export type AppDatabase = LibSQLDatabase<typeof schema> & { $client: Client }
 
 let dbInstance: AppDatabase | null = null
 
@@ -32,4 +33,12 @@ export function useDb(): AppDatabase {
 
   dbInstance = createDb(dbUrl)
   return dbInstance
+}
+
+/**
+ * SQLite の外部キー制約を有効化する。
+ * SQLite は接続ごとに既定で OFF の場合があるため、制約を効かせたい接続で明示的に呼び出す。
+ */
+export async function enableForeignKeys(db: AppDatabase): Promise<void> {
+  await db.run(sql`PRAGMA foreign_keys = ON`)
 }
