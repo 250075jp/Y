@@ -120,6 +120,14 @@ export const createEventRequestSchema = z
     { error: 'リクエスト形式が正しくありません' },
   )
   .superRefine((data, ctx) => {
+    // 画面の想定は「なし・開始のみ・開始と終了」の 3 通りなので、終了時刻だけの指定は弾く
+    if (data.startTime === null && data.endTime !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['endTime'],
+        message: '終了時刻だけを指定することはできません。開始時刻も入力してください',
+      })
+    }
     if (
       data.startTime !== null
       && data.endTime !== null
