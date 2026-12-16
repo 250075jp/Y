@@ -265,7 +265,7 @@ describe('shared/schemas/event', () => {
       description: '持ち物：\n上履き',
     })
 
-    // 4. 片側のみの時刻指定も許容
+    // 4. 開始時刻のみは許容、終了時刻だけは拒否（画面の想定は「なし・開始のみ・開始と終了」の 3 通り）
     assert.equal(
       createEventRequestSchema.safeParse({
         title: '朝会',
@@ -274,13 +274,26 @@ describe('shared/schemas/event', () => {
       }).success,
       true,
     )
+    const endOnly = createEventRequestSchema.safeParse({
+      title: '提出締切',
+      eventDate: '2027-01-20',
+      endTime: '17:00',
+    })
+    assert.equal(endOnly.success, false)
+    assert.equal(
+      endOnly.error.issues[0]?.message,
+      '終了時刻だけを指定することはできません。開始時刻も入力してください',
+    )
+    assert.deepEqual(endOnly.error.issues[0]?.path, ['endTime'])
+    // 開始時刻が空白のみ（null 正規化）でも終了時刻だけの扱いになる
     assert.equal(
       createEventRequestSchema.safeParse({
         title: '提出締切',
         eventDate: '2027-01-20',
+        startTime: '  ',
         endTime: '17:00',
       }).success,
-      true,
+      false,
     )
 
     // 5. 開始時刻 > 終了時刻は拒否
@@ -822,6 +835,29 @@ describe('API handlers (/api/events, /api/events/[id])', () => {
               body: JSON.stringify({
                 title: '不正日付',
                 eventDate: '2027-02-30',
+              }),
+            }),
+          ),
+        (err: unknown) => {
+          const info = getErrorInfo(err)
+          assert.equal(info.statusCode, 400)
+          assert.equal(info.data?.code, 'VALIDATION_ERROR')
+          return true
+        },
+      )
+
+      // 6b. 終了時刻だけの指定は 400 VALIDATION_ERROR
+      await assert.rejects(
+        () =>
+          eventsPostHandler(
+            createMockEvent({
+              method: 'POST',
+              url: '/api/events',
+              cookie: teacherCookie,
+              body: JSON.stringify({
+                title: '終了時刻のみ',
+                eventDate: '2027-01-20',
+                endTime: '17:00',
               }),
             }),
           ),
