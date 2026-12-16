@@ -13,7 +13,8 @@ import {
 import { type AppDatabase, createDb, enableForeignKeys } from '../server/db'
 import * as schema from '../server/db/schema'
 import { events, posts, users } from '../server/db/schema'
-import { SEED_USERS, seedDatabase } from '../server/db/seed'
+import { createEventRequestSchema } from '#shared/schemas/event'
+import { SEED_EVENTS, SEED_USERS, seedDatabase, seedEvents } from '../server/db/seed'
 
 function isForeignKeyError(err: unknown): boolean {
   let current: unknown = err
@@ -564,6 +565,85 @@ describe('server/db/seed', () => {
       assert.ok(newUser.id >= 4, `Expected auto-increment id >= 4, got ${newUser.id}`)
       assert.equal(newUser.name, '鈴木')
       assert.equal(newUser.role, 'student')
+    }
+    finally {
+      db.$client.close()
+    }
+  })
+})
+
+describe('server/db/seed 行事のサンプル', () => {
+  it('seedDatabase 単体では行事は入らない', async () => {
+    const db = await createTestDb()
+    try {
+      await seedDatabase(db)
+      assert.equal((await db.select().from(events)).length, 0)
+    }
+    finally {
+      db.$client.close()
+    }
+  })
+
+  it('空の DB に seed すると利用者 3 人と行事 SEED_EVENTS.length 件が入り、2 回実行しても増えない', async () => {
+    const db = await createTestDb()
+    try {
+      await seedDatabase(db)
+      const first = await seedEvents(db)
+      assert.deepEqual(first, { inserted: SEED_EVENTS.length, total: SEED_EVENTS.length })
+      assert.equal((await db.select().from(users)).length, SEED_USERS.length)
+      assert.equal((await db.select().from(events)).length, SEED_EVENTS.length)
+
+      await seedDatabase(db)
+      const second = await seedEvents(db)
+      assert.deepEqual(second, { inserted: 0, total: SEED_EVENTS.length })
+      assert.equal((await db.select().from(users)).length, SEED_USERS.length)
+      assert.equal((await db.select().from(events)).length, SEED_EVENTS.length)
+    }
+    finally {
+      db.$client.close()
+    }
+  })
+
+  it('行事が既に 1 件ある DB ではサンプルを足さない', async () => {
+    const db = await createTestDb()
+    try {
+      await seedDatabase(db)
+      await db.insert(events).values({ authorId: 1, title: '既存の行事', eventDate: '2027-01-01' })
+      const result = await seedEvents(db)
+      assert.deepEqual(result, { inserted: 0, total: 1 })
+      const rows = await db.select().from(events)
+      assert.equal(rows.length, 1)
+      assert.equal(rows[0]?.title, '既存の行事')
+    }
+    finally {
+      db.$client.close()
+    }
+  })
+
+  it('サンプルの全件が作成リクエストのスキーマを通り、時刻の 3 通りと説明の複数行を含む', () => {
+    for (const event of SEED_EVENTS) {
+      const parsed = createEventRequestSchema.safeParse(event)
+      assert.equal(parsed.success, true, `${event.title}: ${JSON.stringify(parsed.error?.issues)}`)
+    }
+    const hasTime = (e: (typeof SEED_EVENTS)[number]) => ({ s: Boolean(e.startTime), e: Boolean(e.endTime) })
+    assert.ok(SEED_EVENTS.some(e => !hasTime(e).s && !hasTime(e).e), '時刻なし')
+    assert.ok(SEED_EVENTS.some(e => hasTime(e).s && !hasTime(e).e), '開始のみ')
+    assert.ok(SEED_EVENTS.some(e => hasTime(e).s && hasTime(e).e), '開始と終了')
+    assert.ok(SEED_EVENTS.every(e => hasTime(e).s || !hasTime(e).e), '終了のみは無い')
+    assert.ok(SEED_EVENTS.some(e => (e.description ?? '').split('\n').length >= 2), '複数行の説明')
+  })
+
+  it('サンプルの作成者は全員 teacher', async () => {
+    const db = await createTestDb()
+    try {
+      await seedDatabase(db)
+      await seedEvents(db)
+      const rows = await db
+        .select({ role: users.role })
+        .from(events)
+        .innerJoin(users, eq(events.authorId, users.id))
+      assert.equal(rows.length, SEED_EVENTS.length)
+      assert.ok(rows.every(r => r.role === 'teacher'))
     }
     finally {
       db.$client.close()
