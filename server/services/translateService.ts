@@ -3,7 +3,7 @@ import { createError } from 'h3'
 import type { TranslateRequest, TranslateResponse } from '#shared/schemas/translate'
 import {
   createTranslationProvider,
-  resolveGeminiModel,
+  resolveTranslationModel,
 } from '../providers/geminiProvider'
 import type { AiTranslationProvider } from '../providers/translationProvider'
 import {
@@ -32,7 +32,7 @@ export async function translateText(
   const activeModel
     = deps?.resolveModel?.().trim()
       || deps?.provider?.model.trim()
-      || resolveGeminiModel()
+      || resolveTranslationModel()
 
   // 1. DB キャッシュを確認（使用モデルごとに分離）
   // DB 障害時でも生 SQL 等のエラー詳細をクライアントへ漏らさず AI 翻訳へフォールバックする

@@ -4,9 +4,11 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   runtimeConfig: {
     // サーバー専用（public には絶対に置かない）
-    // 実行時に NUXT_GEMINI_API_KEY / NUXT_GEMINI_MODEL / NUXT_DATABASE_URL で自動上書きされる
+    // 実行時に NUXT_GEMINI_API_KEY / NUXT_GEMINI_MODEL / NUXT_TRANSLATION_PROVIDER / NUXT_DATABASE_URL で自動上書きされる
     geminiApiKey: '',
     geminiModel: 'gemini-3.5-flash-lite',
+    // 'gemini'（既定。空文字も同じ）または 'mock'（API キー不要の仮の翻訳。開発・画面確認用）
+    translationProvider: '',
     databaseUrl: 'file:./data/app.db',
   },
 })

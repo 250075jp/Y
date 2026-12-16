@@ -14,9 +14,11 @@ import { translationCaches } from '../server/db/schema'
 import {
   createTranslationProvider,
   DEFAULT_GEMINI_MODEL,
+  resolveTranslationModel,
   type GeminiGenerateContentParams,
   GeminiTranslationProvider,
 } from '../server/providers/geminiProvider'
+import { MOCK_MODEL, MockTranslationProvider } from '../server/providers/mockProvider'
 import type { AiTranslationProvider } from '../server/providers/translationProvider'
 import {
   createTranslationCacheRepository,
@@ -717,5 +719,127 @@ describe('parseRequestBody', () => {
         return true
       },
     )
+  })
+})
+
+function withRuntimeConfig<T>(config: Record<string, unknown>, fn: () => T): T {
+  const globalObj = globalThis as Record<string, unknown>
+  const prev = globalObj.useRuntimeConfig
+  const restore = () => {
+    if (prev === undefined) {
+      delete globalObj.useRuntimeConfig
+    }
+    else {
+      globalObj.useRuntimeConfig = prev
+    }
+  }
+  globalObj.useRuntimeConfig = () => config
+  let result: T
+  try {
+    result = fn()
+  }
+  catch (err) {
+    restore()
+    throw err
+  }
+  if (result instanceof Promise) {
+    return result.finally(restore) as T
+  }
+  restore()
+  return result
+}
+
+const CONFIG_ERROR_MESSAGE = '翻訳機能の設定が完了していません。管理者にお問い合わせください。'
+
+describe('MockTranslationProvider（API キー不要の仮の翻訳）', () => {
+  it('【仮訳:<lang>】<原文> の決まった形を返し、同じ入力には同じ結果を返す', async () => {
+    const provider = new MockTranslationProvider()
+    const first = await provider.translate({ text: '明日は遠足です', targetLang: 'en' })
+    const second = await provider.translate({ text: '明日は遠足です', targetLang: 'en' })
+    assert.equal(first.translatedText, '【仮訳:en】明日は遠足です')
+    assert.deepEqual(first, second)
+    assert.equal(first.model, MOCK_MODEL)
+    assert.equal(provider.model, 'mock')
+  })
+
+  it('設定が mock のとき API キー無しで provider が作られ、翻訳が通ってキャッシュされる', async () => {
+    const { repository } = await createTestRepository()
+    await withRuntimeConfig(
+      { translationProvider: 'mock', geminiApiKey: '', geminiModel: '' },
+      async () => {
+        const provider = createTranslationProvider()
+        assert.ok(provider instanceof MockTranslationProvider)
+        assert.equal(resolveTranslationModel(), 'mock')
+
+        const first = await translateText({ text: '明日は遠足です', lang: 'en' }, { repository })
+        const second = await translateText({ text: '明日は遠足です', lang: 'en' }, { repository })
+        assert.deepEqual(first, { translation: '【仮訳:en】明日は遠足です', cached: false })
+        assert.deepEqual(second, { translation: '【仮訳:en】明日は遠足です', cached: true })
+      },
+    )
+  })
+
+  it('未設定・空文字は従来どおり gemini（API キー無しなら設定エラー）', () => {
+    for (const translationProvider of [undefined, '', '  ', 'gemini']) {
+      withRuntimeConfig({ translationProvider, geminiApiKey: '', geminiModel: '' }, () => {
+        assert.throws(
+          () => createTranslationProvider(),
+          (err: unknown) => {
+            const info = getErrorInfo(err)
+            assert.equal(info.statusCode, 500)
+            assert.equal(info.message, CONFIG_ERROR_MESSAGE)
+            return true
+          },
+        )
+        assert.equal(resolveTranslationModel(), DEFAULT_GEMINI_MODEL)
+      })
+    }
+  })
+
+  it('不正な値は設定エラー（500）になり、provider もモデル名も決まらない', () => {
+    withRuntimeConfig({ translationProvider: 'mook', geminiApiKey: 'dummy-api-key' }, () => {
+      for (const fn of [() => createTranslationProvider(), () => resolveTranslationModel()]) {
+        assert.throws(fn, (err: unknown) => {
+          const info = getErrorInfo(err)
+          assert.equal(info.statusCode, 500)
+          assert.equal(info.statusMessage, 'Internal Server Error')
+          assert.equal(info.message, CONFIG_ERROR_MESSAGE)
+          return true
+        })
+      }
+    })
+  })
+
+  it('mock で保存したキャッシュは、本物の model 名での検索に当たらない', async () => {
+    const { repository } = await createTestRepository()
+    await withRuntimeConfig({ translationProvider: 'mock' }, async () => {
+      await translateText({ text: 'こんにちは', lang: 'en' }, { repository })
+    })
+
+    const sourceHash = hashSourceText('こんにちは')
+    const realHit = await repository.find({
+      sourceHash,
+      targetLang: 'en',
+      model: DEFAULT_GEMINI_MODEL,
+    })
+    assert.equal(realHit, null)
+    const mockHit = await repository.find({ sourceHash, targetLang: 'en', model: 'mock' })
+    assert.equal(mockHit?.translatedText, '【仮訳:en】こんにちは')
+
+    // 本物のモデル設定で同じ文を翻訳すると、仮の訳ではなくプロバイダが呼ばれる
+    let called = 0
+    const real: AiTranslationProvider = {
+      model: DEFAULT_GEMINI_MODEL,
+      async translate() {
+        called += 1
+        return { translatedText: 'Hello', model: DEFAULT_GEMINI_MODEL }
+      },
+    }
+    const result = await withRuntimeConfig(
+      { translationProvider: '', geminiApiKey: 'dummy', geminiModel: '' },
+      () => translateText({ text: 'こんにちは', lang: 'en' }, { repository, provider: real }),
+    )
+    assert.deepEqual(result, { translation: 'Hello', cached: false })
+    assert.equal(called, 1)
   })
 })

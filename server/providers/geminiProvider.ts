@@ -7,6 +7,7 @@ import type {
   TranslateParams,
   TranslateResult,
 } from './translationProvider'
+import { MOCK_MODEL, MockTranslationProvider } from './mockProvider'
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
 export const DEFAULT_GEMINI_TIMEOUT_MS = 30_000
@@ -102,23 +103,56 @@ export class GeminiTranslationProvider implements AiTranslationProvider {
   }
 }
 
+export type TranslationProviderKind = 'gemini' | 'mock'
+
+function createConfigError(logMessage: string) {
+  console.error(`[geminiProvider] ${logMessage}`)
+  return createError({
+    statusCode: 500,
+    statusMessage: 'Internal Server Error',
+    message: '翻訳機能の設定が完了していません。管理者にお問い合わせください。',
+  })
+}
+
+/**
+ * NUXT_TRANSLATION_PROVIDER から使用するプロバイダ種別を判定する（切り替えの判定はここ 1 か所）。
+ * 未設定・空は 'gemini'。'gemini' / 'mock' 以外は設定エラー（500）。
+ */
+export function resolveTranslationProviderKind(): TranslationProviderKind {
+  const raw = useRuntimeConfig().translationProvider?.trim()
+  if (!raw || raw === 'gemini') {
+    return 'gemini'
+  }
+  if (raw === 'mock') {
+    return 'mock'
+  }
+  throw createConfigError(
+    `NUXT_TRANSLATION_PROVIDER has an unsupported value: ${JSON.stringify(raw)}`,
+  )
+}
+
 export function resolveGeminiModel(): string {
   const config = useRuntimeConfig()
   return config.geminiModel?.trim() || DEFAULT_GEMINI_MODEL
 }
 
+/** キャッシュの検索・保存に使うモデル名（mock のときは 'mock'、それ以外は Gemini のモデル名）。 */
+export function resolveTranslationModel(): string {
+  return resolveTranslationProviderKind() === 'mock'
+    ? MOCK_MODEL
+    : resolveGeminiModel()
+}
+
 export function createTranslationProvider(): AiTranslationProvider {
+  if (resolveTranslationProviderKind() === 'mock') {
+    return new MockTranslationProvider()
+  }
+
   const config = useRuntimeConfig()
   const apiKey = config.geminiApiKey?.trim()
   if (!apiKey) {
-    console.error('[geminiProvider] NUXT_GEMINI_API_KEY is not configured')
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'Internal Server Error',
-      message: '翻訳機能の設定が完了していません。管理者にお問い合わせください。',
-    })
+    throw createConfigError('NUXT_GEMINI_API_KEY is not configured')
   }
 
-  const model = config.geminiModel?.trim() || DEFAULT_GEMINI_MODEL
-  return new GeminiTranslationProvider(apiKey, model)
+  return new GeminiTranslationProvider(apiKey, resolveGeminiModel())
 }
