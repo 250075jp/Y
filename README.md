@@ -61,6 +61,7 @@
 | `pnpm typecheck` | TypeScript の型チェックを実行 |
 | `pnpm test` | ユニットテストを実行（Node.js v22.18 以上が必要） |
 | `pnpm db:push` | `server/db/schema.ts` の定義をローカル SQLite へ反映 |
+| `pnpm db:seed` | 初期データを投入（利用者 3 人。行事が 0 件のときは行事のサンプルも） |
 | `pnpm db:studio` | Drizzle Studio を起動し、ブラウザから DB の中身を確認 |
 | `pnpm build` | ビルドを実行 |
 
