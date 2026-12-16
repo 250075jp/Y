@@ -36,8 +36,10 @@ export function useDb(): AppDatabase {
 }
 
 /**
- * SQLite の外部キー制約を有効化する。
- * SQLite は接続ごとに既定で OFF の場合があるため、制約を効かせたい接続で明示的に呼び出す。
+ * SQLite の外部キー制約を明示的に有効化する。
+ * 現行の `@libsql/client` 接続では既定で `PRAGMA foreign_keys = ON`（1）になっているが、
+ * SQLite 本体では既定で OFF の接続もあるため、環境や将来のドライバ変更に依存せず
+ * 確実に外部キー制約を効かせたい箇所から明示的に呼び出すためのヘルパー。
  */
 export async function enableForeignKeys(db: AppDatabase): Promise<void> {
   await db.run(sql`PRAGMA foreign_keys = ON`)
