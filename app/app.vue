@@ -1,68 +1,30 @@
 <script setup lang="ts">
-import {
-  MAX_TRANSLATE_TEXT_LENGTH,
-  SUPPORTED_LANGUAGES,
-  type SupportedLang,
-  type TranslateResponse,
-} from '#shared/schemas/translate'
-
-const text = ref('')
-const lang = ref<SupportedLang>('en')
-const result = ref('')
-const cached = ref(false)
-const loading = ref(false)
-const error = ref('')
-
-async function onTranslate() {
-  loading.value = true
-  error.value = ''
-  result.value = ''
-  try {
-    const res = await $fetch<TranslateResponse>('/api/translate', {
-      method: 'POST',
-      body: { text: text.value, lang: lang.value },
-    })
-    result.value = res.translation
-    cached.value = res.cached
-  }
-  catch (e: any) {
-    error.value = e?.data?.message || e?.data?.statusMessage || '翻訳に失敗しました'
-  }
-  finally {
-    loading.value = false
-  }
-}
+useHead({
+  link: [{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap' }],
+})
 </script>
 
 <template>
-  <main class="wrap">
-    <h1>かんたん翻訳</h1>
-    <textarea v-model="text" rows="6" :maxlength="MAX_TRANSLATE_TEXT_LENGTH" placeholder="翻訳したい文章を入力" />
-    <div class="row">
-      <select v-model="lang">
-        <option v-for="l in SUPPORTED_LANGUAGES" :key="l.code" :value="l.code">{{ l.label }}</option>
-      </select>
-      <button :disabled="loading || !text.trim()" @click="onTranslate">
-        {{ loading ? '翻訳中…' : '翻訳する' }}
-      </button>
-    </div>
-    <p v-if="error" class="error">{{ error }}</p>
-    <section v-if="result" class="result">
-      <p>{{ result }}</p>
-      <small>{{ cached ? 'キャッシュから表示' : 'AIで翻訳' }}</small>
-    </section>
-  </main>
+  <NuxtLayout>
+    <NuxtPage />
+  </NuxtLayout>
 </template>
 
 <style>
-body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #222; }
-.wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 12px; }
-textarea, select, button { font: inherit; padding: 10px; border: 1px solid #ccd; border-radius: 8px; }
-textarea { width: 100%; box-sizing: border-box; resize: vertical; }
-.row { display: flex; gap: 8px; }
-button { background: #2a5bd7; color: #fff; border: none; cursor: pointer; }
-button:disabled { opacity: .5; cursor: default; }
-.result { background: #fff; border-radius: 8px; padding: 12px 16px; white-space: pre-wrap; }
-.result small { color: #667; }
-.error { color: #c0392b; }
+:root {
+  --color-action: #1F4FC4;
+  --color-text: #1A2238;
+  --color-sub: #55607A;
+  --color-bg: #F3F5F9;
+  --color-surface: #FFFFFF;
+  --color-line: #DDE2EC;
+  --color-input-line: #8A93AA;
+  --color-translated: #E8EEFC;
+  --color-translated-note: #44507A;
+  --color-alert: #A5271B;
+  --radius-card: 12px;
+  --radius-input: 10px;
+}
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: 'Noto Sans JP', sans-serif; font-size: 14px; line-height: 1.7; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 </style>
