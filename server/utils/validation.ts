@@ -1,5 +1,57 @@
-import { createError, readBody, type H3Event } from 'h3'
+import { createError, getRouterParam, readBody, type H3Event } from 'h3'
 import type { z } from 'zod'
+
+const POSITIVE_INT_REGEX = /^[1-9]\d*$/
+
+/**
+ * ルートパラメータ（例: /api/events/[id] の id）を厳密に正の安全な整数として検証する。
+ * 0・負数・小数・先頭ゼロ・数値以外の文字・MAX_SAFE_INTEGER 超過は 400 Bad Request を送出する。
+ */
+export function parsePositiveIntParam(
+  event: H3Event,
+  paramName: string,
+  label = 'ID',
+): number {
+  const raw = getRouterParam(event, paramName)
+  const message = `${label}は正の整数で指定してください`
+
+  if (typeof raw !== 'string' || !POSITIVE_INT_REGEX.test(raw)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Bad Request',
+      message,
+      data: {
+        code: 'VALIDATION_ERROR',
+        issues: [
+          {
+            path: paramName,
+            message,
+          },
+        ],
+      },
+    })
+  }
+
+  const parsed = Number(raw)
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Bad Request',
+      message,
+      data: {
+        code: 'VALIDATION_ERROR',
+        issues: [
+          {
+            path: paramName,
+            message,
+          },
+        ],
+      },
+    })
+  }
+
+  return parsed
+}
 
 /**
  * リクエストボディを Zod スキーマで検証し、型安全な値を返す。
