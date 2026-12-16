@@ -1,29 +1,25 @@
 <script setup lang="ts">
+import type { Post } from '#shared/schemas/post'
 import type { SupportedLang } from '#shared/schemas/translate'
 
-defineProps<{
-  post: {
-    author: string
-    isTeacher: boolean
-    important: boolean
-    postedAt: string
-    body: string
-    bodyLang: string
-  }
-  lang: SupportedLang
-}>()
+const props = defineProps<{ post: Post, lang: SupportedLang }>()
+
+// サーバーと画面で同じ表示になるよう、時間帯を固定する
+const postedAt = computed(() => new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+}).format(new Date(props.post.createdAt)))
 </script>
 
 <template>
-  <article class="post" :class="{ important: post.important }">
-    <strong v-if="post.important" class="notice">重要なお知らせ</strong>
+  <article class="post" :class="{ important: post.isImportant }">
+    <strong v-if="post.isImportant" class="notice">重要なお知らせ</strong>
     <div class="meta">
-      <span class="avatar" :class="{ teacher: post.isTeacher }" aria-hidden="true">{{ post.author.charAt(0) }}</span>
-      <strong>{{ post.author }}</strong>
-      <span v-if="post.isTeacher" class="badge">先生</span>
-      <span class="time">{{ post.postedAt }}</span>
+      <span class="avatar" :class="{ teacher: post.authorRole === 'teacher' }" aria-hidden="true">{{ post.authorName.charAt(0) }}</span>
+      <strong>{{ post.authorName }}</strong>
+      <span v-if="post.authorRole === 'teacher'" class="badge">先生</span>
+      <span class="time">{{ postedAt }}</span>
     </div>
-    <p class="body" :lang="post.bodyLang">{{ post.body }}</p>
+    <p class="body">{{ post.body }}</p>
     <!-- key: 言語を切り替えたら作り直し、前の言語の翻訳を残さない -->
     <TranslateBlock :key="lang" :text="post.body" :lang="lang" />
   </article>

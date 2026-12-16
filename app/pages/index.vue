@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { MAX_TRANSLATE_TEXT_LENGTH, type SupportedLang } from '#shared/schemas/translate'
+import { MAX_TRANSLATE_TEXT_LENGTH } from '#shared/schemas/translate'
 
 const text = ref('')
-const lang = ref<SupportedLang>('en')
+const lang = useLang()
 </script>
 
 <template>
