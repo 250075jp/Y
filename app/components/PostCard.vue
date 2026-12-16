@@ -3,6 +3,29 @@ import type { Post } from '#shared/schemas/post'
 import type { SupportedLang } from '#shared/schemas/translate'
 
 const props = defineProps<{ post: Post, lang: SupportedLang }>()
+const emit = defineEmits<{ deleted: [] }>()
+
+// 表示の出し分けだけで、権限の確認は API がする
+const user = useCurrentUser()
+const canDelete = computed(() => user.value?.role === 'teacher' || user.value?.id === props.post.authorId)
+const confirming = ref(false)
+const deleting = ref(false)
+const error = ref('')
+
+async function remove() {
+  deleting.value = true
+  error.value = ''
+  try {
+    await $fetch(`/api/posts/${props.post.id}`, { method: 'DELETE' })
+    emit('deleted')
+  }
+  catch (e: any) {
+    error.value = e?.data?.message || '削除に失敗しました'
+  }
+  finally {
+    deleting.value = false
+  }
+}
 
 // サーバーと画面で同じ表示になるよう、時間帯を固定する
 const postedAt = computed(() => new Intl.DateTimeFormat('ja-JP', {
@@ -22,6 +45,15 @@ const postedAt = computed(() => new Intl.DateTimeFormat('ja-JP', {
     <p class="body">{{ post.body }}</p>
     <!-- key: 言語を切り替えたら作り直し、前の言語の翻訳を残さない -->
     <TranslateBlock :key="lang" :text="post.body" :lang="lang" />
+    <div v-if="canDelete" class="delete">
+      <template v-if="confirming">
+        <span>この投稿を削除しますか？</span>
+        <button type="button" :disabled="deleting" @click="remove">削除する</button>
+        <button type="button" class="cancel" :disabled="deleting" @click="confirming = false">やめる</button>
+      </template>
+      <button v-else type="button" @click="confirming = true">削除</button>
+    </div>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
   </article>
 </template>
 
@@ -35,4 +67,8 @@ const postedAt = computed(() => new Intl.DateTimeFormat('ja-JP', {
 .badge { font-size: 11px; font-weight: 700; color: var(--color-surface); background: var(--color-text); border-radius: 4px; padding: 0 6px; }
 .time { margin-left: auto; font-size: 12px; color: var(--color-sub); }
 .body { margin: 0; white-space: pre-wrap; }
+.delete { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; }
+.delete button { min-height: 44px; border: 0; background: none; padding: 0; font: inherit; color: var(--color-alert); cursor: pointer; }
+.delete .cancel { color: var(--color-sub); }
+.error { margin: 0; color: var(--color-alert); }
 </style>
