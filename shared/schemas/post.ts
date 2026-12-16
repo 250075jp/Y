@@ -41,3 +41,9 @@ export const postListResponseSchema = z.object({
 })
 
 export type PostListResponse = z.infer<typeof postListResponseSchema>
+
+export const deletePostResponseSchema = z.object({
+  deletedId: z.number().int().positive(),
+})
+
+export type DeletePostResponse = z.infer<typeof deletePostResponseSchema>

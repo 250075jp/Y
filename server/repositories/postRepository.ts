@@ -7,6 +7,7 @@ export interface PostRepository {
   findAll(): Promise<Post[]>
   findById(id: number): Promise<Post | null>
   create(values: NewPostRow): Promise<number>
+  deleteById(id: number): Promise<boolean>
 }
 
 export function createPostRepository(db?: AppDatabase): PostRepository {
@@ -39,6 +40,11 @@ export function createPostRepository(db?: AppDatabase): PostRepository {
     async create(values) {
       const [row] = await getDb().insert(posts).values(values).returning({ id: posts.id })
       return row!.id
+    },
+
+    async deleteById(id) {
+      const deleted = await getDb().delete(posts).where(eq(posts.id, id)).returning({ id: posts.id })
+      return deleted.length > 0
     },
   }
 }
