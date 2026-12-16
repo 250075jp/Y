@@ -12,6 +12,6 @@ const { data, error, refresh } = await useFetch<PostListResponse>('/api/posts')
   <main class="wrap">
     <p v-if="error" role="alert">投稿を読み込めませんでした</p>
     <p v-else-if="!data?.items.length">まだ投稿がありません。</p>
-    <PostCard v-for="post in data?.items" :key="post.id" :post="post" :lang="lang" @deleted="refresh()" />
+    <PostCard v-for="post in data?.items" :key="post.id" :post="post" :lang="lang" @changed="refresh()" />
   </main>
 </template>
