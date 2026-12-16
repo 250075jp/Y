@@ -1,6 +1,8 @@
-// FE動作確認用の仮API（BEの実装ができたら置き換える）
+import { translateRequestSchema } from '#shared/schemas/translate'
+import { translateText } from '../services/translateService'
+import { parseRequestBody } from '../utils/validation'
+
 export default defineEventHandler(async (event) => {
-  const { text, lang } = await readBody<{ text: string, lang: string }>(event)
-  await new Promise(r => setTimeout(r, 500))
-  return { translation: `[${lang}] ${text}（仮の翻訳）`, cached: false }
+  const input = await parseRequestBody(event, translateRequestSchema)
+  return await translateText(input)
 })
