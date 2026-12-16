@@ -37,9 +37,13 @@
    |---|---|---|
    | `NUXT_GEMINI_API_KEY` | Gemini API キー（Google AI Studio で発行） | （空文字・`.env` に設定） |
    | `NUXT_GEMINI_MODEL` | 使用する Gemini モデル | `gemini-3.5-flash-lite` |
+   | `NUXT_TRANSLATION_PROVIDER` | 翻訳の提供元（`gemini` / `mock`） | （空文字＝`gemini`） |
    | `NUXT_DATABASE_URL` | ローカル SQLite ファイルパス | `file:./data/app.db` |
 
    > ※ `.env` は `.gitignore` で除外済みです。API キーをコミットしないよう注意してください。
+
+   > API キーが無いときは `NUXT_TRANSLATION_PROVIDER=mock` にすると、Gemini を呼ばず仮の訳（`【仮訳:en】原文`）で画面を確かめられます。
+   > 仮の訳はキャッシュ上も本物と別扱い（model 名 `mock`）です。**発表では使いません**（`gemini` か空に戻す）。
 
 3. **ローカル DB（SQLite）を初期化する**
    ```bash
