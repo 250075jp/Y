@@ -13,7 +13,8 @@
 本プロジェクトでは、パッケージマネージャを **`pnpm`**（ロックファイルは `pnpm-lock.yaml`）に統一しています。`npm` ではなく `pnpm` を使ってください。
 
 ### 前提環境
-- Node.js（推奨：v22 以上）
+- Node.js（**v22.18 以上**）
+  - `pnpm test` は Node.js 標準の TypeScript 実行（v22.18 で既定有効化）と `module.registerHooks` を利用しているため、**v22.18 以上**が必要です。現在のバージョンは `node -v` で確認できます。
 - `pnpm`（未導入の場合は `npm install -g pnpm` などで導入してください）
 
 ### 初回セットアップ手順
@@ -58,6 +59,7 @@
 |---|---|
 | `pnpm dev` | 開発サーバーを起動 |
 | `pnpm typecheck` | TypeScript の型チェックを実行 |
+| `pnpm test` | ユニットテストを実行（Node.js v22.18 以上が必要） |
 | `pnpm db:push` | `server/db/schema.ts` の定義をローカル SQLite へ反映 |
 | `pnpm db:studio` | Drizzle Studio を起動し、ブラウザから DB の中身を確認 |
 | `pnpm build` | ビルドを実行 |
