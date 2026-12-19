@@ -7,6 +7,7 @@
       <strong class="brand">学内SNS</strong>
       <NuxtLink to="/timeline">ホーム</NuxtLink>
       <NuxtLink to="/compose">投稿する</NuxtLink>
+      <NuxtLink to="/events">行事</NuxtLink>
     </nav>
   </div>
 </template>
