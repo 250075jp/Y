@@ -3,7 +3,7 @@ import type { Post } from '#shared/schemas/post'
 import type { SupportedLang } from '#shared/schemas/translate'
 
 const props = defineProps<{ post: Post, lang: SupportedLang }>()
-const emit = defineEmits<{ deleted: [] }>()
+const emit = defineEmits<{ changed: [] }>()
 
 // 表示の出し分けだけで、権限の確認は API がする
 const user = useCurrentUser()
@@ -17,12 +17,13 @@ async function remove() {
   error.value = ''
   try {
     await $fetch(`/api/posts/${props.post.id}`, { method: 'DELETE' })
-    emit('deleted')
   }
   catch (e: any) {
     error.value = e?.data?.message || '削除に失敗しました'
   }
   finally {
+    // 失敗でも取り直す（すでに消されていた投稿を一覧に残さないため）
+    emit('changed')
     deleting.value = false
   }
 }

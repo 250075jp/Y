@@ -13,6 +13,7 @@ const lang = useLang()
       <!-- key: 文章か言語が変わったら作り直し、古い翻訳を残さない -->
       <TranslateBlock :key="`${lang}:${text}`" :text="text" :lang="lang" />
     </div>
+    <NuxtLink to="/login">利用者を選んでタイムラインへ</NuxtLink>
   </main>
 </template>
 
