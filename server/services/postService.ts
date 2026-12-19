@@ -57,7 +57,11 @@ export async function createPost(
       body: input.body,
       isImportant: input.isImportant,
     })
-    return (await repository.findById(id))!
+    const post = await repository.findById(id)
+    if (!post) {
+      throw new Error(`作成した投稿が見つかりません: ${id}`)
+    }
+    return post
   }
   catch (err) {
     console.error('[postService] Failed to create post:', err)
